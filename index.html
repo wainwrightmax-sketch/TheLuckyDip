@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>TheLuckyTest</title>
+
+<style>
+  body {
+    margin: 0;
+    background: #70c5ce;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    font-family: Arial, sans-serif;
+  }
+
+  canvas {
+    border: 2px solid #333;
+    width: 360px;
+    height: 640px;
+  }
+</style>
+</head>
+
+<body>
+
+<canvas id="game" width="360" height="640"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+// Constants
+const GRAVITY = 0.5;
+const JUMP = -8;
+const PIPE_WIDTH = 60;
+const PIPE_GAP = 150;
+const PIPE_SPEED = 2;
+
+// Game state
+let bird;
+let pipes;
+let score;
+let gameOver;
+let started = false;
+
+// Reset game
+function resetGame() {
+  bird = {
+    x: 80,
+    y: 320,
+    radius: 12,
+    velocity: 0
+  };
+
+  pipes = [];
+  score = 0;
+  gameOver = false;
+}
+
+// Create pipe
+function createPipe() {
+  const topHeight = Math.random() * (canvas.height - PIPE_GAP - 120) + 60;
+  pipes.push({
+    x: canvas.width,
+    top: topHeight,
+    bottom: canvas.height - topHeight - PIPE_GAP,
+    passed: false
+  });
+}
+
+// Update
+function update() {
+  if (!started || gameOver) return;
+
+  bird.velocity += GRAVITY;
+  bird.y += bird.velocity;
+
+  if (bird.y + bird.radius > canvas.height || bird.y - bird.radius < 0) {
+    gameOver = true;
+  }
+
+  pipes.forEach(pipe => {
+    pipe.x -= PIPE_SPEED;
+
+    // Collision
+    if (
+      bird.x + bird.radius > pipe.x &&
+      bird.x - bird.radius < pipe.x + PIPE_WIDTH &&
+      (bird.y - bird.radius < pipe.top ||
+       bird.y + bird.radius > canvas.height - pipe.bottom)
+    ) {
+      gameOver = true;
+    }
+
+    // Score
+    if (!pipe.passed && pipe.x + PIPE_WIDTH < bird.x) {
+      score++;
+      pipe.passed = true;
+    }
+  });
+
+  pipes = pipes.filter(pipe => pipe.x + PIPE_WIDTH > 0);
+
+  if (pipes.length === 0 || pipes[pipes.length - 1].x < canvas.width - 220) {
+    createPipe();
+  }
+}
+
+// Draw
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Bird
+  ctx.fillStyle = "yellow";
+  ctx.beginPath();
+  ctx.arc(bird.x, bird.y, bird.radius, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Pipes
+  ctx.fillStyle = "green";
+  pipes.forEach(pipe => {
+    ctx.fillRect(pipe.x, 0, PIPE_WIDTH, pipe.top);
+    ctx.fillRect(pipe.x, canvas.height - pipe.bottom, PIPE_WIDTH, pipe.bottom);
+  });
+
+  // Score
+  ctx.fillStyle = "white";
+  ctx.font = "28px Arial";
+  ctx.textAlign = "center";
+  ctx.fillText(score, canvas.width / 2, 50);
+
+  // Start screen
+  if (!started) {
+    ctx.font = "36px Arial";
+    ctx.fillText("TheLuckyTest", canvas.width / 2, canvas.height / 2 - 40);
+    ctx.font = "20px Arial";
+    ctx.fillText("Click to Start", canvas.width / 2, canvas.height / 2 + 10);
+  }
+
+  // Game Over
+  if (gameOver) {
+    ctx.fillStyle = "red";
+    ctx.font = "36px Arial";
+    ctx.fillText("Game Over", canvas.width / 2, canvas.height / 2);
+    ctx.font = "18px Arial";
+    ctx.fillText("Click to restart", canvas.width / 2, canvas.height / 2 + 30);
+  }
+}
+
+// Game loop
+function gameLoop() {
+  update();
+  draw();
+  requestAnimationFrame(gameLoop);
+}
+
+// Controls
+canvas.addEventListener("click", () => {
+  if (!started) {
+    started = true;
+    bird.velocity = JUMP;
+    return;
+  }
+
+  if (gameOver) {
+    resetGame();
+    started = false;
+  } else {
+    bird.velocity = JUMP;
+  }
+});
+
+// Start
+resetGame();
+gameLoop();
+</script>
+
+</body>
+</html>
